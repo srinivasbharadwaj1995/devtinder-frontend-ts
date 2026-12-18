@@ -32,7 +32,7 @@ Built with Next.js, TypeScript, Tailwind CSS and Redux Toolkit. It talks to the 
 ### Authentication
 The backend sets the login token in an **HTTP-only cookie**, so JavaScript in the browser can never read it. That protects it from XSS attacks.
 
-Because of that, the app can't check the cookie itself. On every page load it asks the backend who is logged in (`GET /user/profile`) and keeps the answer in Redux. All requests go through one Axios instance with `withCredentials: true`, so the browser always sends the cookie.
+Because of that, the app can't check the cookie itself. On every page load it asks the backend who is logged in (`GET /user/profile`) and keeps the answer in Redux. All requests go to `/api` on the same site, and Next.js forwards them to the backend (see `next.config.ts`). To the browser, the page and the API are one site, so the cookie works even when the frontend and backend are hosted on different domains, and no CORS setup is needed.
 
 Page guards only improve the experience. The real protection is on the backend, which checks the token on every request.
 
@@ -87,11 +87,11 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173). The app runs on port 5173 because that is the address the backend allows.
+Open [http://localhost:5173](http://localhost:5173).
 
 | Variable | Description |
 |---|---|
-| `NEXT_PUBLIC_API_URL` | Backend address. It is included in the browser code, so never put secrets in it. |
+| `BACKEND_URL` | Backend address that `/api` requests are forwarded to. It is only used on the server. |
 
 For test data, run `npm run seed` in the backend to add 20 sample developers.
 

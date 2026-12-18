@@ -7,9 +7,8 @@ export type ApiResponse<T = unknown> = {
 } & T;
 
 export const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000",
-  // Send and save the login cookie on every request
-  withCredentials: true,
+  // Same site as the page: next.config.ts forwards /api to the backend
+  baseURL: "/api",
 });
 
 export const getErrorMessage = (error: unknown) => {
