@@ -1,36 +1,115 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# DevTinder Frontend
 
-## Getting Started
+Web app for DevTinder, a "Tinder for developers": browse developer profiles, swipe on the ones you like, and connect when the interest is mutual.
 
-First, run the development server:
+Built with Next.js, TypeScript, Tailwind CSS and Redux Toolkit. It talks to the [DevTinder backend](https://github.com/srinivasbharadwaj1995/devTinder-backend), a Node.js, Express and MongoDB REST API.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+**Status:** all core features work locally. Deployment is next.
+
+## Features
+
+- **Sign up, log in and log out**, with the session kept in an HTTP-only cookie
+- **Swipe feed:** drag a card right for interested or left to pass, or use the arrow keys or buttons
+- **Requests:** accept or reject developers who are interested in you, with a count in the navbar
+- **Connections:** everyone you have matched with
+- **Profile editor** with a live preview of the card others see
+- **Protected pages:** logged-out visitors are sent to the login page, and logged-in users skip the landing, login and signup pages
+- Custom 404 and error pages, and loading, empty and error states on every page
+- Works on desktop and mobile, including touch swiping
+
+## Tech stack
+
+| Area | Technology |
+|---|---|
+| Framework | Next.js 16 (App Router) |
+| Language | TypeScript |
+| Styling | Tailwind CSS 4 |
+| State management | Redux Toolkit and React Redux |
+| HTTP client | Axios |
+
+## How it works
+
+### Authentication
+The backend sets the login token in an **HTTP-only cookie**, so JavaScript in the browser can never read it. That protects it from XSS attacks.
+
+Because of that, the app can't check the cookie itself. On every page load it asks the backend who is logged in (`GET /user/profile`) and keeps the answer in Redux. All requests go through one Axios instance with `withCredentials: true`, so the browser always sends the cookie.
+
+Page guards only improve the experience. The real protection is on the backend, which checks the token on every request.
+
+### State
+Redux holds only data that several components share:
+
+| Slice | Holds | Used by |
+|---|---|---|
+| `user` | The logged-in user | Navbar, guards, profile |
+| `feed` | Developers waiting to be swiped | Feed |
+| `requests` | Pending requests | Requests page and the navbar count |
+
+Data used by a single page, like the connections list, stays in that component's state.
+
+### Server and Client Components
+Pages and layouts are Server Components. Only the parts that need state or events, such as forms, the swipe card and the navbar links, are Client Components marked with `"use client"`. This keeps the JavaScript sent to the browser small.
+
+### Swiping
+The swipe card is built from scratch with pointer events and CSS transforms, without an animation library. The same code handles mouse, touch and pen. If a request fails, the card returns so nobody is lost.
+
+## Project structure
+
+```
+src/
+├── app/                   Routes: each folder with a page.tsx is a URL
+│   ├── layout.tsx         Shared frame: Redux provider and navbar
+│   ├── page.tsx           Landing page
+│   ├── login/ signup/     Auth forms
+│   ├── feed/              Swipe feed
+│   ├── requests/          Pending requests
+│   ├── connections/       Matches
+│   ├── profile/           Profile editor
+│   ├── not-found.tsx      404 page
+│   └── error.tsx          Error page
+├── components/            Reusable UI: navbar, cards, guards
+└── lib/
+    ├── api.ts             Axios instance and error messages
+    ├── store.ts           Redux store
+    ├── hooks.ts           Typed Redux hooks
+    └── features/          Redux slices
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Run locally
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+You need Node.js 20.19 or later, and the [backend](https://github.com/srinivasbharadwaj1995/devTinder-backend) running on port 3000.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+git clone <this repository>
+cd devtinder-frontend-ts
+npm install
+cp .env.example .env.local
+npm run dev
+```
 
-## Learn More
+Open [http://localhost:5173](http://localhost:5173). The app runs on port 5173 because that is the address the backend allows.
 
-To learn more about Next.js, take a look at the following resources:
+| Variable | Description |
+|---|---|
+| `NEXT_PUBLIC_API_URL` | Backend address. It is included in the browser code, so never put secrets in it. |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+For test data, run `npm run seed` in the backend to add 20 sample developers.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Scripts
 
-## Deploy on Vercel
+| Command | Description |
+|---|---|
+| `npm run dev` | Start the development server |
+| `npm run build` | Build for production |
+| `npm run start` | Run the production build |
+| `npm run lint` | Check the code with ESLint |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Roadmap
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [x] Authentication and protected pages
+- [x] Swipe feed
+- [x] Requests and connections
+- [x] Profile editor
+- [ ] Deployment
+- [ ] Chat between connections
+- [ ] Automated tests
